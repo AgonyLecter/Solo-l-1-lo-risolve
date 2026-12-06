@@ -1,0 +1,58 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Scarica i font (offline nell'app)
+        run: |
+          mkdir -p web/fonts
+          curl -fsSL -o web/fonts/LilitaOne-Regular.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/lilitaone/LilitaOne-Regular.ttf || true
+          curl -fsSL -o web/fonts/Nunito.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/nunito/Nunito%5Bwght%5D.ttf" || true
+          curl -fsSL -o web/fonts/Caveat.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/caveat/Caveat%5Bwght%5D.ttf" || true
+          ls -la web/fonts
+
+      - name: Assembla il gioco
+        run: python3 build.py
+
+      - name: Compila APK
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: gradle -p android assembleRelease --no-daemon --stacktrace
+
+      - name: Prepara APK
+        run: cp android/app/build/outputs/apk/release/app-release.apk SoloL1Percento.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SoloL1Percento-apk
+          path: SoloL1Percento.apk
+
+      - name: Pubblica release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v1.0.${{ github.run_number }}" SoloL1Percento.apk \
+            --title "Solo l'1% lo risolve v1.0.${{ github.run_number }}" \
+            --notes "APK Android pronto da installare. Scarica SoloL1Percento.apk dal telefono e aprilo."

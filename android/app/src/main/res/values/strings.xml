@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" formatted="false">Solo l\'1%</string>
+    <string name="name_costruttore">Lo costruisce</string>
+    <string name="name_libero">L\'ha risolto</string>
+</resources>
